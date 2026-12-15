@@ -10,7 +10,7 @@ const inclds = require('./lib/includes');
 const stickers = require('./stickers');
 const images = require('./lib/images');
 const music = require('./lib/music');
-const bot = new Telegraf('947236111:AAHvvf4MmoHcGrn77A9o_E6kZRIZ090D2rQ');
+const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 const names = JSON.parse(fs.readFileSync('namesList.json'));
 
 bot.use((ctx, next) => {
