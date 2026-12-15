@@ -2,7 +2,6 @@
 
 const Telegraf = require('telegraf');
 const fs = require('fs');
-const req = require('request');
 
 const files = require('./lib/files');
 const mal = require('./api/mal');
