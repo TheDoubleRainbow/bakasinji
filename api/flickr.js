@@ -1,32 +1,39 @@
 'use strict';
 
-const Flickr = require('flickrapi');
+const replies = {
+    like: 'Такоє',
+    ukraine: 'Ось вона рідна ненька',
+    europe: 'Європа у всій своїй красі'
+};
 
-let loadRandom;
+async function loadRandom(query, ctx, type) {
+    const reply = replies[type];
+    const apiKey = process.env.FLICKR_API_KEY;
+    if (!reply || !apiKey) return;
 
-Flickr.tokenOnly({ api_key: "9bb8bfb805debb1a33c1ec06ed6ad4ca" }, function (error, flickr) {
-    loadRandom = (req, ctx, type) => {
-        flickr.photos.search({
-            text: req,
-            sort: 'interestingness-desc'
-        }, function (err, result) {
-            if (err) {
-                console.log(err);
-                return false;
-            }
+    const url = new URL('https://www.flickr.com/services/rest/');
+    url.search = new URLSearchParams({
+        method: 'flickr.photos.search',
+        api_key: apiKey,
+        text: query,
+        sort: 'interestingness-desc',
+        format: 'json',
+        nojsoncallback: '1'
+    });
 
-            const items = result.photos.photo;
-            const rnd = Math.floor(Math.random() * items.length);
+    try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error('Flickr HTTP status ' + response.status);
+        const result = await response.json();
+        if (result.stat !== 'ok') throw new Error('Flickr error ' + result.code);
+        const photos = result.photos.photo;
+        if (!photos.length) return;
 
-            if(type === 'like' ) ctx.reply(`Такоє - https://www.flickr.com/photos/${items[rnd].owner}/${items[rnd].id})`);
-            if(type === 'ukraine' ) ctx.reply(`Ось вона рідна ненька - https://www.flickr.com/photos/${items[rnd].owner}/${items[rnd].id})`);
-            if(type === 'europe' ) ctx.reply(`Європа у всій своїй красі - https://www.flickr.com/photos/${items[rnd].owner}/${items[rnd].id})`);
-
-
-        });
+        const photo = photos[Math.floor(Math.random() * photos.length)];
+        await ctx.reply(reply + ' - https://www.flickr.com/photos/' + photo.owner + '/' + photo.id);
+    } catch (error) {
+        console.error('Flickr photo search failed', error.message);
     }
-});
-
-module.exports = {
-    loadRandom: function(req, ctx, type) {loadRandom(req, ctx, type)}
 }
+
+module.exports = { loadRandom };
